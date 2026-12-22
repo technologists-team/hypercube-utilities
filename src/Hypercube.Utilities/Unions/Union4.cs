@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Hypercube.Utilities.Unions.Extensions;
+using JetBrains.Annotations;
 
 namespace Hypercube.Utilities.Unions;
 
@@ -26,6 +27,7 @@ namespace Hypercube.Utilities.Unions;
 /// </remarks>
 /// <seealso cref="Union4Unsafe"/>
 [StructLayout(LayoutKind.Explicit, Size = 5)]
+[PublicAPI]
 public struct Union4 : IUnion
 {
     [FieldOffset(0)] private byte _byte;
@@ -43,184 +45,145 @@ public struct Union4 : IUnion
     
     public byte Byte
     {
+        get => Type == UnionTypeCode.Byte ? _byte : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Byte;
             _byte = value;
         }
-        get => Type == UnionTypeCode.Byte ? _byte : throw new InvalidCastException();
     }
 
     public sbyte SByte
     {
+        get => Type == UnionTypeCode.SByte ? _sbyte : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.SByte;
             _sbyte = value;
         }
-        get => Type == UnionTypeCode.SByte ? _sbyte : throw new InvalidCastException();
     }
 
     public short Short
     {
+        get => Type == UnionTypeCode.Int16 ? _int16 : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Int16;
             _int16 = value;
         }
-        get => Type == UnionTypeCode.Int16 ? _int16 : throw new InvalidCastException();
     }
     
     public ushort UShort
     {
+        get => Type == UnionTypeCode.UInt16 ? _uint16 : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.UInt16;
             _uint16 = value;
         }
-        get => Type == UnionTypeCode.UInt16 ? _uint16 : throw new InvalidCastException();
     }
 
     public char Char
     {
+        get => Type == UnionTypeCode.Char ? _char : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Char;
             _char = value;
         }
-        get => Type == UnionTypeCode.Char ? _char : throw new InvalidCastException();
     }
     
     public bool Bool
     {
+        get => Type == UnionTypeCode.Boolean ? _boolean : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Boolean;
             _boolean = value;
         }
-        get => Type == UnionTypeCode.Boolean ? _boolean : throw new InvalidCastException();
     }
 
     public int Int
     {
+        get => Type == UnionTypeCode.Int32 ? _int32 : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Int32;
             _int32 = value;
         }
-        get => Type == UnionTypeCode.Int32 ? _int32 : throw new InvalidCastException();
     }
     
     public uint UInt
     {
+        get => Type == UnionTypeCode.UInt32 ? _uint32 : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.UInt32;
             _uint32 = value;
         }
-        get => Type == UnionTypeCode.UInt32 ? _uint32 : throw new InvalidCastException();
     }
     
     public float Float
     {
+        get => Type == UnionTypeCode.Single ? _single : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Single;
             _single = value;
         }
-        get => Type == UnionTypeCode.Single ? _single : throw new InvalidCastException();
     }
     
-    public Union4(UnionTypeCode type)
-    {
+    public Union4(UnionTypeCode type) =>
         Type = type;
-    }
 
-    public Union4(byte value) : this(UnionTypeCode.Byte)
-    {
+    public Union4(byte value) : this(UnionTypeCode.Byte) =>
         _byte = value;
-    }
 
-    public Union4(sbyte value) : this(UnionTypeCode.SByte)
-    {
+    public Union4(sbyte value) : this(UnionTypeCode.SByte) =>
         _sbyte = value;
-    }
 
-    public Union4(short value) : this(UnionTypeCode.Int16)
-    {
+    public Union4(short value) : this(UnionTypeCode.Int16) =>
         _int16 = value;
-    }
 
-    public Union4(ushort value) : this(UnionTypeCode.UInt16)
-    {
+    public Union4(ushort value) : this(UnionTypeCode.UInt16) =>
         _uint16 = value;
-    }
 
-    public Union4(char value) : this(UnionTypeCode.Char)
-    {
+    public Union4(char value) : this(UnionTypeCode.Char) =>
         _char = value;
-    }
 
-    public Union4(bool value) : this(UnionTypeCode.Boolean)
-    {
+    public Union4(bool value) : this(UnionTypeCode.Boolean) =>
         _boolean = value;
-    }
 
-    public Union4(int value) : this(UnionTypeCode.Int32)
-    {
+    public Union4(int value) : this(UnionTypeCode.Int32) =>
         _int32 = value;
-    }
-    
-    public Union4(uint value) : this(UnionTypeCode.UInt32)
-    {
+
+    public Union4(uint value) : this(UnionTypeCode.UInt32) =>
         _uint32 = value;
-    }
-    
-    public Union4(float value) : this(UnionTypeCode.Single)
-    {
+
+    public Union4(float value) : this(UnionTypeCode.Single) =>
         _single = value;
-    }
 
     public T Get<T>() where T : unmanaged
     {
-        var code = typeof(T).GetUnionTypeCode();
-        switch (code)
+        var code = typeof(T).UnionTypeCode;
+        return code switch
         {
-            case UnionTypeCode.Boolean:
-                return HyperUnsafe.AsUnmanaged<bool, T>(Bool);
-            
-            case UnionTypeCode.Char:
-                return HyperUnsafe.AsUnmanaged<char, T>(Char);
-            
-            case UnionTypeCode.SByte:
-                return HyperUnsafe.AsUnmanaged<sbyte, T>(SByte);
-            
-            case UnionTypeCode.Byte:
-                return HyperUnsafe.AsUnmanaged<byte, T>(Byte);
-            
-            case UnionTypeCode.Int16:
-                return HyperUnsafe.AsUnmanaged<short, T>(Short);
-            
-            case UnionTypeCode.UInt16:
-                return HyperUnsafe.AsUnmanaged<ushort, T>(UShort);
-            
-            case UnionTypeCode.Int32:
-                return HyperUnsafe.AsUnmanaged<int, T>(Int);
-            
-            case UnionTypeCode.UInt32:
-                return HyperUnsafe.AsUnmanaged<uint, T>(UInt);
-
-            case UnionTypeCode.Single:
-                return HyperUnsafe.AsUnmanaged<float, T>(Float);
-
-            default:
-                throw new UnionUnsupportedCastException(this, code);
-        }
+            UnionTypeCode.Boolean => HyperUnsafe.AsUnmanaged<bool, T>(Bool),
+            UnionTypeCode.Char => HyperUnsafe.AsUnmanaged<char, T>(Char),
+            UnionTypeCode.SByte => HyperUnsafe.AsUnmanaged<sbyte, T>(SByte),
+            UnionTypeCode.Byte => HyperUnsafe.AsUnmanaged<byte, T>(Byte),
+            UnionTypeCode.Int16 => HyperUnsafe.AsUnmanaged<short, T>(Short),
+            UnionTypeCode.UInt16 => HyperUnsafe.AsUnmanaged<ushort, T>(UShort),
+            UnionTypeCode.Int32 => HyperUnsafe.AsUnmanaged<int, T>(Int),
+            UnionTypeCode.UInt32 => HyperUnsafe.AsUnmanaged<uint, T>(UInt),
+            UnionTypeCode.Single => HyperUnsafe.AsUnmanaged<float, T>(Float),
+            _ => throw new UnionUnsupportedCastException(this, code)
+        };
     }
 
     public void Set<T>(T value) where T : unmanaged
     {
-        var code = typeof(T).GetUnionTypeCode();
+        var code = typeof(T).UnionTypeCode;
         switch (code)
         {
             case UnionTypeCode.Boolean:

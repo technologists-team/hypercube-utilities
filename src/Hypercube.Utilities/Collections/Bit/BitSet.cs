@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -38,13 +38,31 @@ public sealed class BitSet : IEquatable<BitSet>, IBitSet
     /// <exception cref="ArgumentOutOfRangeException">Thrown if size is less than 1.</exception>
     public BitSet(int size)
     {
-        if (size < MinSizeValue)
-            throw new ArgumentOutOfRangeException(nameof(size), $"Size must be at least {MinSizeValue}.");
+        ArgumentOutOfRangeException.ThrowIfLessThan(size, MinSizeValue);
 
         Size = size;
         _bits = new ulong[GetBucketCount(size)];
     }
     
+    /// <summary>Finds the first shared bit at or after start, or -1 when there is none.</summary>
+    public int NextIntersection(BitSet other, int start)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        ArgumentOutOfRangeException.ThrowIfNegative(start);
+        var end = Math.Min(Length, other.Length);
+        var mask = ulong.MaxValue << (start & OffsetMask);
+        for (var word = start >> Shift; word < end; word++)
+        {
+            var shared = _bits[word] & other._bits[word] & mask;
+            if (shared != 0)
+                return (word << Shift) + BitOperations.TrailingZeroCount(shared);
+
+            mask = ulong.MaxValue;
+        }
+
+        return -1;
+    }
+
     /// <summary>
     /// Sets the bit at the specified index to 1.
     /// </summary>
@@ -96,7 +114,25 @@ public sealed class BitSet : IEquatable<BitSet>, IBitSet
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Clear() => Array.Clear(_bits, 0, _bits.Length);
+    public void Clear()
+    {
+        Array.Clear(_bits);
+        _setCount = 0;
+    }
+
+    private BitSet NormalizeResult()
+    {
+        var remainder = Size & OffsetMask;
+        if (remainder != 0)
+            _bits[^1] &= (1UL << remainder) - 1;
+
+        var count = 0;
+        foreach (var word in _bits)
+            count += BitOperations.PopCount(word);
+
+        _setCount = count;
+        return this;
+    }
 
     /// <summary>
     /// Throws an exception if the index is out of bounds.
@@ -107,10 +143,7 @@ public sealed class BitSet : IEquatable<BitSet>, IBitSet
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ValidateIndex(int index)
     {
-        if ((uint) index < (uint) Size)
-            return;
-        
-        throw new ArgumentOutOfRangeException(nameof(index), $"Index must be between 0 and {Size - 1}.");
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)index, (uint)Size, nameof(index));
     }
     
     /// <summary>
@@ -186,7 +219,7 @@ public sealed class BitSet : IEquatable<BitSet>, IBitSet
         for (var i = 0; i < a._bits.Length; i++)
             result._bits[i] = operation(a._bits[i], b._bits[i]);
 
-        return result;
+        return result.NormalizeResult();
     }
     
     public bool All(BitSet other)
@@ -346,7 +379,7 @@ public sealed class BitSet : IEquatable<BitSet>, IBitSet
         for (; i < length; i++)
             result._bits[i] = a._bits[i] | b._bits[i];
 
-        return result;
+        return result.NormalizeResult();
     }
 
     /// <summary>
@@ -377,7 +410,7 @@ public sealed class BitSet : IEquatable<BitSet>, IBitSet
         for (; i < length; i++)
             result._bits[i] = a._bits[i] & b._bits[i];
 
-        return result;
+        return result.NormalizeResult();
     }
 
 
@@ -409,7 +442,7 @@ public sealed class BitSet : IEquatable<BitSet>, IBitSet
         for (; i < length; i++)
             result._bits[i] = a._bits[i] ^ b._bits[i];
 
-        return result;
+        return result.NormalizeResult();
     }
 
     /// <summary>
@@ -436,17 +469,12 @@ public sealed class BitSet : IEquatable<BitSet>, IBitSet
         for (; i < length; i++)
             result._bits[i] = ~a._bits[i];
 
-        // trim excess bits in last ulong
-        var lastBitCount = a.Size % BitsPerElement;
-        if (lastBitCount > 0)
-            result._bits[^1] &= (1ul << lastBitCount) - 1;
-
-        return result;
+        return result.NormalizeResult();
     }
     
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ulong BitMask(int index) => 1ul << (index & OffsetMask);
     
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int GetBucketCount(int size) => (size + OffsetMask) >> Shift;
+    private static int GetBucketCount(int size) => ((size - 1) >> Shift) + 1;
 }

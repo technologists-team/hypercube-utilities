@@ -10,6 +10,11 @@ namespace Hypercube.Utilities.Dependencies;
 /// If a dependency is registered in this container with a type already declared in the parent container,
 /// this will override it. When resolving the dependency, the value from this container will be returned.
 /// </para>
+/// <para>
+/// For type registrations and direct instantiation, the container selects the longest instance constructor
+/// whose parameters have registrations or declared defaults. Equally long applicable constructors are ambiguous.
+/// A registered argument takes precedence over its default.
+/// </para>
 /// </remarks>
 /// <seealso cref="DependencyAttribute"/>
 public interface IDependenciesContainer
@@ -89,6 +94,12 @@ public interface IDependenciesContainer
     #region Resolve
 
     /// <summary>
+    /// Checks whether the type is provided by this container or a parent without invoking its factory.
+    /// Includes the container itself.
+    /// </summary>
+    bool IsRegistered(Type type);
+
+    /// <summary>
     /// Resolves a type to its registered instance or creates a new instance.
     /// </summary>
     /// <typeparam name="T">The type to resolve.</typeparam>
@@ -99,6 +110,7 @@ public interface IDependenciesContainer
     /// Resolves a type to its registered instance or creates a new instance.
     /// </summary>
     /// <param name="type">The type to resolve.</param>
+    /// <param name="context"></param>
     /// <returns>The resolved instance.</returns>
     /// <exception cref="CircularDependencyException">Thrown if circular dependencies are detected.</exception>
     /// <exception cref="TypeNotRegisteredException">Thrown if the type is not registered.</exception>

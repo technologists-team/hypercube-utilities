@@ -3,12 +3,13 @@
 namespace Hypercube.Utilities.Configuration;
 
 [PublicAPI]
-public class ConfigField<T>
+public class ConfigField<T>(string name, T @default)
 {
     public event Action<T>? OnValueChanged;
 
-    public readonly string Name;
-    private T _value;
+    public readonly string Name = name;
+    
+    private T _value = @default;
 
     public T Value
     {
@@ -20,20 +21,11 @@ public class ConfigField<T>
         }
     }
 
-    public ConfigField(string name, T @default)
-    {
-        Name = name;
-        _value = @default;
-    }
-
     public void SetValue(object obj)
     {
         _value = (T) obj;
         OnValueChanged?.Invoke(_value);
     }
 
-    public static implicit operator T(ConfigField<T> field)
-    {
-        return field.Value;
-    }
+    public static implicit operator T(ConfigField<T> field) => field.Value;
 }

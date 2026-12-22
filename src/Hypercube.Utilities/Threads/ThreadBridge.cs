@@ -50,21 +50,17 @@ public class ThreadBridge<T> : IEnumerable<T> where T : notnull
 
     /// <summary>
     /// Blocks the current thread until an item is available to read from the channel.
-    /// Useful for synchronization in multi-threaded environments.
+    /// Useful for synchronization in multithreaded environments.
     /// </summary>
-    public void Wait()
-    {
+    public void Wait() =>
         Reader.WaitToReadAsync().AsTask().Wait();
-    }
 
     /// <summary>
     /// Publishes an event to the bridge.
     /// </summary>
     /// <param name="eventMessage">The event to publish.</param>
-    public bool Raise(T eventMessage)
-    {
-        return Writer.TryWrite(eventMessage);
-    }
+    public bool Raise(T eventMessage) =>
+        Writer.TryWrite(eventMessage);
 
     /// <summary>
     /// Subscribes to events of the specified type.
@@ -79,9 +75,7 @@ public class ThreadBridge<T> : IEnumerable<T> where T : notnull
     public IEnumerable<T> Process()
     {
         while (Reader.TryRead(out var eventMessage))
-        {
             yield return eventMessage;
-        }
     }
 
     /// <summary>
@@ -89,19 +83,15 @@ public class ThreadBridge<T> : IEnumerable<T> where T : notnull
     /// </summary>
     /// <param name="ev">The output parameter to store the event if one is available.</param>
     /// <returns>True if an event was read; otherwise, false.</returns>
-    public bool TryRead([MaybeNullWhen(false)] out T ev)
-    {
-        return Reader.TryRead(out ev);
-    }
-    
+    public bool TryRead([MaybeNullWhen(false)] out T ev) =>
+        Reader.TryRead(out ev);
+
     /// <summary>
     /// Signals that no more items will be written to the channel.
     /// After calling this, no new events can be raised.
     /// </summary>
-    public void CompleteWrite()
-    {
+    public void CompleteWrite() =>
         Writer.Complete();
-    }
 
     /// <summary>
     /// Gets an enumerator to iterate over the events in the channel.
@@ -109,10 +99,8 @@ public class ThreadBridge<T> : IEnumerable<T> where T : notnull
     /// </summary>
     /// <returns>An enumerator for the events in the channel.</returns>
     [MustDisposeResource]
-    public IEnumerator<T> GetEnumerator()
-    {
-        return Process().GetEnumerator();
-    }
+    public IEnumerator<T> GetEnumerator() =>
+        Process().GetEnumerator();
 
     /// <summary>
     /// Gets a non-generic enumerator to iterate over the events in the channel.
@@ -120,8 +108,6 @@ public class ThreadBridge<T> : IEnumerable<T> where T : notnull
     /// </summary>
     /// <returns>A non-generic enumerator for the events in the channel.</returns>
     [MustDisposeResource]
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
-    }
+    IEnumerator IEnumerable.GetEnumerator() =>
+        GetEnumerator();
 }

@@ -136,14 +136,14 @@ public sealed class FixedArrayGenerator : IIncrementalGenerator
     private static void GenerateSpan(StringBuilder stringBuilder, int length)
     {
         stringBuilder.AppendLine();
-        stringBuilder.AppendLine("          [MethodImpl(MethodImplOptions.AggressiveInlining)]");
-        stringBuilder.AppendLine("          public ReadOnlySpan<T> AsSpan() => AsUnsafeSpan();");
+        stringBuilder.AppendLine("         [MethodImpl(MethodImplOptions.AggressiveInlining)]");
+        stringBuilder.AppendLine("         public ReadOnlySpan<T> AsSpan() => AsUnsafeSpan();");
         
         if (length > 0)
         {
             stringBuilder.AppendLine();
-            stringBuilder.AppendLine("          [MethodImpl(MethodImplOptions.AggressiveInlining)]");
-            stringBuilder.AppendLine("          public Span<T> AsUnsafeSpan() => MemoryMarshal.CreateSpan(ref _element0, Length);");
+            stringBuilder.AppendLine("         [MethodImpl(MethodImplOptions.AggressiveInlining)]");
+            stringBuilder.AppendLine("         public Span<T> AsUnsafeSpan() => MemoryMarshal.CreateSpan(ref _element0, Length);");
             return;
         }
         

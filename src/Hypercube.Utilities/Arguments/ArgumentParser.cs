@@ -16,8 +16,7 @@ public class ArgumentParser
     
     public ArgumentParser AddOption<T>(string name, string description = "", T @default = default!, bool list = false)
     {
-        if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("Name required");
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
         
         if (_specifications.ContainsKey(name))
             throw new ArgumentException($"option '{name}' already defined");

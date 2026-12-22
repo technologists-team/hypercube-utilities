@@ -6,15 +6,12 @@ namespace Hypercube.Utilities.Helpers;
 public static class PathHelper
 {
     public static bool FileSystemCaseSensitive => !OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS();
+    
     public static string ExecutionDirectory => AppDomain.CurrentDomain.BaseDirectory;
     
-    public static string GetExecutionRelativeFile(string file)
-    {
-        return Path.GetFullPath(Path.Combine(ExecutionDirectory, file));
-    }
-    
-    public static IEnumerable<string> GetFiles(string path)
-    {
-        return Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories);
-    }
+    public static string GetExecutionRelativeFile(string file) =>
+        Path.GetFullPath(Path.Combine(ExecutionDirectory, file));
+
+    public static IEnumerable<string> GetFiles(string path) =>
+        Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories);
 }

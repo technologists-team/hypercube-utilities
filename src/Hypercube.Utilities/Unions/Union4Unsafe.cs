@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Hypercube.Utilities.Unions.Extensions;
+using JetBrains.Annotations;
 
 namespace Hypercube.Utilities.Unions;
 
@@ -25,6 +26,7 @@ namespace Hypercube.Utilities.Unions;
 /// </remarks>
 /// <seealso cref="Union4"/>
 [StructLayout(LayoutKind.Explicit, Size = 4)]
+[PublicAPI]
 public struct Union4Unsafe : IUnion
 {
     [FieldOffset(0)] public byte Byte;
@@ -39,91 +41,54 @@ public struct Union4Unsafe : IUnion
     
     public UnionTypeCode Type => UnionTypeCode.Empty;
     
-    public Union4Unsafe(byte value)
-    {
+    public Union4Unsafe(byte value) =>
         Byte = value;
-    }
 
-    public Union4Unsafe(sbyte value)
-    {
+    public Union4Unsafe(sbyte value) =>
         SByte = value;
-    }
 
-    public Union4Unsafe(short value)
-    {
+    public Union4Unsafe(short value) =>
         Short = value;
-    }
 
-    public Union4Unsafe(ushort value)
-    {
+    public Union4Unsafe(ushort value) =>
         UShort = value;
-    }
 
-    public Union4Unsafe(char value)
-    {
+    public Union4Unsafe(char value) =>
         Char = value;
-    }
 
-    public Union4Unsafe(bool value)
-    {
+    public Union4Unsafe(bool value) =>
         Bool = value;
-    }
 
-    public Union4Unsafe(int value)
-    {
+    public Union4Unsafe(int value) =>
         Int = value;
-    }
-    
-    public Union4Unsafe(uint value)
-    {
+
+    public Union4Unsafe(uint value) =>
         UInt = value;
-    }
-    
-    public Union4Unsafe(float value)
-    {
+
+    public Union4Unsafe(float value) => 
         Float = value;
-    }
 
     public T Get<T>() where T : unmanaged
     {
-        var code = typeof(T).GetUnionTypeCode();
-        switch (code)
+        var code = typeof(T).UnionTypeCode;
+        return code switch
         {
-            case UnionTypeCode.Boolean:
-                return HyperUnsafe.AsUnmanaged<bool, T>(Bool);
-            
-            case UnionTypeCode.Char:
-                return HyperUnsafe.AsUnmanaged<char, T>(Char);
-            
-            case UnionTypeCode.SByte:
-                return HyperUnsafe.AsUnmanaged<sbyte, T>(SByte);
-            
-            case UnionTypeCode.Byte:
-                return HyperUnsafe.AsUnmanaged<byte, T>(Byte);
-            
-            case UnionTypeCode.Int16:
-                return HyperUnsafe.AsUnmanaged<short, T>(Short);
-            
-            case UnionTypeCode.UInt16:
-                return HyperUnsafe.AsUnmanaged<ushort, T>(UShort);
-            
-            case UnionTypeCode.Int32:
-                return HyperUnsafe.AsUnmanaged<int, T>(Int);
-            
-            case UnionTypeCode.UInt32:
-                return HyperUnsafe.AsUnmanaged<uint, T>(UInt);
-
-            case UnionTypeCode.Single:
-                return HyperUnsafe.AsUnmanaged<float, T>(Float);
-
-            default:
-                throw new UnionUnsupportedCastException(this, code);
-        }
+            UnionTypeCode.Boolean => HyperUnsafe.AsUnmanaged<bool, T>(Bool),
+            UnionTypeCode.Char => HyperUnsafe.AsUnmanaged<char, T>(Char),
+            UnionTypeCode.SByte => HyperUnsafe.AsUnmanaged<sbyte, T>(SByte),
+            UnionTypeCode.Byte => HyperUnsafe.AsUnmanaged<byte, T>(Byte),
+            UnionTypeCode.Int16 => HyperUnsafe.AsUnmanaged<short, T>(Short),
+            UnionTypeCode.UInt16 => HyperUnsafe.AsUnmanaged<ushort, T>(UShort),
+            UnionTypeCode.Int32 => HyperUnsafe.AsUnmanaged<int, T>(Int),
+            UnionTypeCode.UInt32 => HyperUnsafe.AsUnmanaged<uint, T>(UInt),
+            UnionTypeCode.Single => HyperUnsafe.AsUnmanaged<float, T>(Float),
+            _ => throw new UnionUnsupportedCastException(this, code)
+        };
     }
 
     public void Set<T>(T value) where T : unmanaged
     {
-        var code = typeof(T).GetUnionTypeCode();
+        var code = typeof(T).UnionTypeCode;
         switch (code)
         {
             case UnionTypeCode.Boolean:

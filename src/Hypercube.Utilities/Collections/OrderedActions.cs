@@ -19,6 +19,9 @@ public interface ISubscribableOrderedActions<out T>
     /// If <c>null</c>, the action is placed after all prioritized actions.
     /// </param>
     void Add(Action<T> action, int? priority = null);
+
+    /// <summary>Removes the first registration of the action, if present.</summary>
+    bool Remove(Action<T> action);
 }
 
 /// <summary>

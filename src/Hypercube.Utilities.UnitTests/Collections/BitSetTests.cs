@@ -1,10 +1,32 @@
-﻿using Hypercube.Utilities.Collections.Bit;
+using Hypercube.Utilities.Collections.Bit;
 
 namespace Hypercube.Utilities.UnitTests.Collections;
 
 [TestFixture]
 public sealed class BitSetTests
 {
+    [Test]
+    public void IntersectionRespectsWordBoundariesAndShorterOperand()
+    {
+        var first = new BitSet(200);
+        var second = new BitSet(129);
+        foreach (var bit in new[] { 0, 63, 64, 128 })
+        {
+            first.Set(bit);
+            second.Set(bit);
+        }
+        first.Set(130);
+        second.Set(98);
+
+        Assert.That(first.NextIntersection(second, 0), Is.Zero);
+        Assert.That(first.NextIntersection(second, 1), Is.EqualTo(63));
+        Assert.That(second.NextIntersection(first, 64), Is.EqualTo(64));
+        Assert.That(first.NextIntersection(second, 65), Is.EqualTo(128));
+        Assert.That(first.NextIntersection(second, 129), Is.EqualTo(-1));
+        Assert.That(first.NextIntersection(second, int.MaxValue), Is.EqualTo(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => first.NextIntersection(second, -1));
+    }
+
     [Test]
     public void ConstructorTest()
     {

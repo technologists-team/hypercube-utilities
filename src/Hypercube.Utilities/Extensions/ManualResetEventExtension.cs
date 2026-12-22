@@ -7,8 +7,6 @@ namespace Hypercube.Utilities.Extensions;
 public static class ManualResetEventExtension
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Task AsTask(this ManualResetEvent ev)
-    {
-        return Task.Run(ev.WaitOne);
-    }
+    public static Task AsTask(this ManualResetEvent ev) =>
+        Task.Run(ev.WaitOne);
 }

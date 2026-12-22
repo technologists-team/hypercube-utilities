@@ -5,9 +5,12 @@ namespace Hypercube.Utilities.Unions.Extensions;
 
 public static class UnionTypeExtension
 {
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static UnionTypeCode GetUnionTypeCode(this Type type)
+    extension(Type type)
     {
-        return (UnionTypeCode) type.GetTypeCode();
+        public UnionTypeCode UnionTypeCode
+        {       
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => (UnionTypeCode) type.TypeCode;
+        }
     }
 }

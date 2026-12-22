@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Runtime.CompilerServices;
 using JetBrains.Annotations;
 
 namespace Hypercube.Utilities.Extensions;
@@ -16,72 +17,73 @@ public static class TypeExtension
     /// </summary>
     public const BindingFlags AccessibleInstanceFields = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly | BindingFlags.Public;
 
-    public static TypeCode GetTypeCode(this Type type)
-    {
-        return Type.GetTypeCode(type);
-    }
-    
-    public static object? GetDefault(this Type type)
-    {
-        return type.IsValueType ? Activator.CreateInstance(type) : null;
-    }
-    
-    /// <summary>
-    /// Checks if the type is a static class.
-    /// </summary>
     /// <param name="type">The type to check.</param>
-    /// <returns>True if the type is static, false otherwise.</returns>
-    public static bool IsStatic(this Type type)
+    extension(Type type)
     {
-        return type is { IsAbstract: true, IsSealed: true };
-    }
-    
-    /// <summary>
-    /// Checks if the type is executable, meaning it is neither abstract nor an interface.
-    /// </summary>
-    /// <param name="type">The type to check.</param>
-    /// <returns>True if the type is executable (not abstract or interface), false otherwise.</returns>
-    public static bool IsExecutableType(this Type type)
-    {
-        return type is { IsAbstract: false, IsInterface: false } || type.IsStatic();
-    }
-    
-    /// <summary>
-    /// Checks if the type is abstract or an interface.
-    /// </summary>
-    /// <param name="type">The type to check.</param>
-    /// <returns>True if the type is abstract or an interface, false otherwise.</returns>
-    public static bool IsAbstractType(this Type type)
-    {
-        return (type.IsAbstract || type.IsInterface) && !type.IsStatic();
-    }
-
-    /// <summary>
-    /// Retrieves all fields of the type, including private, readonly, and inherited fields, 
-    /// based on the specified <see cref="BindingFlags"/>.
-    /// </summary>
-    /// <param name="type">The type from which to retrieve the fields.</param>
-    /// <param name="bindingFlags">The flags that control which fields are retrieved, default is <see cref="AccessibleInstanceFields"/>.</param>
-    /// <returns>An IEnumerable of <see cref="FieldInfo"/> representing the fields.</returns>
-    public static IEnumerable<FieldInfo> GetAllFields(this Type type, BindingFlags bindingFlags = AccessibleInstanceFields)
-    {
-        return GetClassHierarchy(type)
-            .SelectMany(p => p.GetFields(bindingFlags));
-    }
-    
-    /// <summary>
-    /// Gets the class hierarchy starting from the given type.
-    /// </summary>
-    /// <param name="type">The type whose hierarchy to retrieve.</param>
-    /// <returns>An IEnumerable of <see cref="Type"/> representing the type and its base classes.</returns>
-    public static IEnumerable<Type> GetClassHierarchy(this Type type)
-    {
-        yield return type;
-
-        while (type.BaseType is not null)
+        public object? Default
         {
-            type = type.BaseType;
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => type.IsValueType ? Activator.CreateInstance(type) : null;
+        }
+
+        public TypeCode TypeCode
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => Type.GetTypeCode(type);
+        }
+
+        /// <summary>
+        /// Checks if the type is a static class.
+        /// </summary>
+        /// <returns>True if the type is static, false otherwise.</returns>
+        public bool Static
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => type is { IsAbstract: true, IsSealed: true };
+        }
+        
+        /// <summary>
+        /// Checks if the type is executable, meaning it is neither abstract nor an interface.
+        /// </summary>
+        /// <returns>True if the type is executable (not abstract or interface), false otherwise.</returns>
+        public bool Executable
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => type is { IsAbstract: false, IsInterface: false } || type.Static;
+        }
+
+        /// <summary>
+        /// Checks if the type is abstract or an interface.
+        /// </summary>
+        /// <returns>True if the type is abstract or an interface, false otherwise.</returns>
+        public bool Abstract
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => (type.IsAbstract || type.IsInterface) && !type.Static;
+        }
+
+        /// <summary>
+        /// Retrieves all fields of the type, including private, readonly, and inherited fields, 
+        /// based on the specified <see cref="BindingFlags"/>.
+        /// </summary>
+        /// <param name="bindingFlags">The flags that control which fields are retrieved, default is <see cref="AccessibleInstanceFields"/>.</param>
+        /// <returns>An IEnumerable of <see cref="FieldInfo"/> representing the fields.</returns>
+        public IEnumerable<FieldInfo> GetAllFields(BindingFlags bindingFlags = AccessibleInstanceFields) =>
+            GetClassHierarchy(type).SelectMany(p => p.GetFields(bindingFlags));
+
+        /// <summary>
+        /// Gets the class hierarchy starting from the given type.
+        /// </summary>
+        /// <returns>An IEnumerable of <see cref="Type"/> representing the type and its base classes.</returns>
+        public IEnumerable<Type> GetClassHierarchy()
+        {
             yield return type;
+
+            while (type.BaseType is not null)
+            {
+                type = type.BaseType;
+                yield return type;
+            }
         }
     }
 }

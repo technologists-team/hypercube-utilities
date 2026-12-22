@@ -72,11 +72,7 @@ public static class ReflectionHelper
     {
         var type = obj.GetType();
         var propertyInfo = type.GetProperty(name, flags ?? DefaultFlags);
-
-        if (propertyInfo is null)
-            throw new ArgumentException($"Property {name} not found in type {type.FullName}");
-
-        return propertyInfo.GetValue(obj);
+        return propertyInfo is null ? throw new ArgumentException($"Property {name} not found in type {type.FullName}") : propertyInfo.GetValue(obj);
     }
 
     /// <summary>
@@ -110,11 +106,7 @@ public static class ReflectionHelper
     {
         var type = obj.GetType();
         var fieldInfo = type.GetField(name, flags ?? DefaultFlags);
-
-        if (fieldInfo is null)
-            throw new ArgumentException($"Field {name} not found in type {type.FullName}");
-
-        return fieldInfo.GetValue(obj);
+        return fieldInfo is null ? throw new ArgumentException($"Field {name} not found in type {type.FullName}") : fieldInfo.GetValue(obj);
     }
     
     /// <summary>
@@ -126,8 +118,7 @@ public static class ReflectionHelper
     public static List<MethodInfo> GetExecutableMethodsWithAttributeFromAllAssemblies<T>(BindingFlags? flags = null) where T : Attribute
     {
         var assemblies = AppDomain.CurrentDomain.GetAssemblies();
-        return assemblies.SelectMany(assembly => GetExecutableMethodsWithAttribute<T>(assembly, flags ?? DefaultFlags))
-            .ToList();
+        return [.. assemblies.SelectMany(assembly => GetExecutableMethodsWithAttribute<T>(assembly, flags ?? DefaultFlags))];
     }
     
     /// <summary>
@@ -151,7 +142,7 @@ public static class ReflectionHelper
     public static List<MethodInfo> GetExecutableMethodsWithAttribute<T>(Assembly assembly, BindingFlags? flags) where T : Attribute
     {
         return assembly.GetTypes() 
-            .Where(t => t.IsExecutableType()) // Filter only executable types
+            .Where(t => t.Executable) // Filter only executable types
             .SelectMany(t => t.GetMethods(flags ?? DefaultFlags)) // Get methods from each type
             .Where(m => m.HasCustomAttribute<T>()) // Filter methods with the specified attribute
             .ToList();
@@ -164,26 +155,17 @@ public static class ReflectionHelper
     /// <param name="type">The type to inspect.</param>
     /// <param name="flags">Flags that control which methods are retrieved (e.g., public, non-public, instance).</param>
     /// <returns>A list of <see cref="MethodInfo"/> objects representing methods with the specified attribute.</returns>
-    public static List<MethodInfo> GetMethodsWithAttribute<T>(Type type, BindingFlags? flags) where T : Attribute
-    {
-        return type.GetMethods(flags ?? DefaultFlags)
-            .Where(m => m.HasCustomAttribute<T>()) // Filter methods with the specified attribute
-            .ToList();
-    }
-    
+    public static List<MethodInfo> GetMethodsWithAttribute<T>(Type type, BindingFlags? flags) where T : Attribute =>
+        [..type.GetMethods(flags ?? DefaultFlags).Where(m => m.HasCustomAttribute<T>())]; // Filter methods with the specified attribute
+
     /// <summary>
     /// Retrieves the first attribute of a specific type from a method.
     /// </summary>
     /// <typeparam name="T">The type of the attribute to retrieve.</typeparam>
     /// <param name="method">The method to inspect.</param>
     /// <returns>The first <see cref="T"/> attribute found, or null if not found.</returns>
-    public static T? GetAttribute<T>(MethodInfo method)
-        where T : Attribute
-    {
-        return method.GetCustomAttributes()
-            .OfType<T>()
-            .FirstOrDefault(); // Return the first matching attribute
-    }
+    public static T? GetAttribute<T>(MethodInfo method) where T : Attribute =>
+        method.GetCustomAttributes().OfType<T>().FirstOrDefault(); // Return the first matching attribute
 
     /// <summary>
     /// Retrieves all attributes of a specific type from a method.
@@ -191,13 +173,8 @@ public static class ReflectionHelper
     /// <typeparam name="T">The type of the attributes to retrieve.</typeparam>
     /// <param name="method">The method to inspect.</param>
     /// <returns>A list of <see cref="T"/> attributes found on the method.</returns>
-    public static List<T> GetAttributes<T>(MethodInfo method)
-        where T : Attribute
-    {
-        return method.GetCustomAttributes()
-            .OfType<T>()
-            .ToList(); // Return all matching attributes
-    }
+    public static List<T> GetAttributes<T>(MethodInfo method) where T : Attribute =>
+        [..method.GetCustomAttributes().OfType<T>()]; // Return all matching attributes
 
     /// <summary>
     /// Retrieves all instantiable subclasses of a specified parent type, from all loaded assemblies.
@@ -209,7 +186,7 @@ public static class ReflectionHelper
         var assemblies = AppDomain.CurrentDomain.GetAssemblies();
         return (from assembly in assemblies
             from type in assembly.GetTypes()
-            where type.IsAssignableTo(parent) && type.IsExecutableType() // Only executable types
+            where type.IsAssignableTo(parent) && type.Executable // Only executable types
             select type).ToList();
     }
     
@@ -219,64 +196,42 @@ public static class ReflectionHelper
     /// <param name="assembly">The assembly to search in.</param>
     /// <param name="parent">The parent type to search for subclasses of.</param>
     /// <returns>A list of <see cref="Type"/> objects representing the subclasses of the specified parent type.</returns>
-    public static List<Type> GetInstantiableSubclasses(Assembly assembly, Type parent)
-    {
-        return (from type in assembly.GetTypes()
-            where type.IsAssignableTo(parent) && type.IsExecutableType()
-            select type).ToList();
-    }
-    
+    public static List<Type> GetInstantiableSubclasses(Assembly assembly, Type parent) =>
+        [.. from type in assembly.GetTypes() where type.IsAssignableTo(parent) && type.Executable select type];
+
     /// <summary>
     ///  Retrieves all instantiable subclasses of <typeparamref name="T"/> from all loaded assemblies.
     /// </summary>
-    public static List<Type> GetInstantiableSubclasses<T>()
-    {
-        return GetInstantiableSubclasses(typeof(T));
-    }
+    public static List<Type> GetInstantiableSubclasses<T>() =>
+        GetInstantiableSubclasses(typeof(T));
 
     /// <summary>
     /// Retrieves all instantiable subclasses of <typeparamref name="T"/> from a specific assembly.
     /// </summary>
-    public static List<Type> GetInstantiableSubclasses<T>(Assembly assembly)
-    {
-        return GetInstantiableSubclasses(assembly, typeof(T));
-    }
+    public static List<Type> GetInstantiableSubclasses<T>(Assembly assembly) =>
+        GetInstantiableSubclasses(assembly, typeof(T));
 
-    public static IReadOnlyList<ValueInfo> GetValueInfos<T>(BindingFlags? flags = null)
-    {
-        return GetValueInfos(typeof(T), flags);
-    }
+    public static IReadOnlyList<ValueInfo> GetValueInfos<T>(BindingFlags? flags = null) =>
+        GetValueInfos(typeof(T), flags);
 
-    public static IReadOnlyList<ValueInfo> GetValueInfos(object obj, BindingFlags? flags = null)
-    {
-        return GetValueInfos(obj.GetType(), flags);
-    }
-    
+    public static IReadOnlyList<ValueInfo> GetValueInfos(object obj, BindingFlags? flags = null) =>
+        GetValueInfos(obj.GetType(), flags);
+
     public static IReadOnlyList<ValueInfo> GetValueInfos(Type type, BindingFlags? flags = null)
     {
         flags ??= DefaultFlags;
 
-        var result = new List<ValueInfo>();
+        var result = type.GetProperties((BindingFlags) flags).Select(info => new ValueInfo(info)).ToList();
         
-        foreach (var info in type.GetProperties((BindingFlags) flags))
-        {
-            result.Add(new ValueInfo(info));
-        }
-        
-        foreach (var info in type.GetFields((BindingFlags) flags))
-        {
-            if (info.Name.Contains("k__BackingField") || info.Name.Contains("i__Field"))
-                continue;
-            
-            if (Attribute.IsDefined(info, typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)))
-                continue;
-            
-            result.Add(new ValueInfo(info));
-        }
+        result.AddRange(from info in type.GetFields((BindingFlags) flags)
+            where !info.Name.Contains("k__BackingField") && !info.Name.Contains("i__Field")
+            where !Attribute.IsDefined(info, typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute))
+            select new ValueInfo(info));
 
         return result;
     }
 
+    [PublicAPI]
     public readonly struct ValueInfo
     {
         private readonly FieldInfo? _fieldInfo;
@@ -284,26 +239,20 @@ public static class ReflectionHelper
 
         public string Name => _fieldInfo?.Name ?? _propertyInfo?.Name ?? string.Empty;
         
-        public ValueInfo(FieldInfo fieldInfo)
-        {
+        public ValueInfo(FieldInfo fieldInfo) =>
             _fieldInfo = fieldInfo;
-        }
 
-        public ValueInfo(PropertyInfo propertyInfo)
-        {
+        public ValueInfo(PropertyInfo propertyInfo) =>
             _propertyInfo = propertyInfo;
-        }
 
         public object? GetValue(object? obj)
         {
             if (_fieldInfo is not null)
                 return _fieldInfo.GetValue(obj);
             
-            if (_propertyInfo is not null)
-                return _propertyInfo.GetValue(obj);
-
-            // How
-            throw new InvalidOperationException();
+            return _propertyInfo is not null
+                ? _propertyInfo.GetValue(obj)
+                : throw new InvalidOperationException(); // How
         }
         
         public void SetValue(object? obj, object? value)

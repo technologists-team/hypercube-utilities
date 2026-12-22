@@ -1,10 +1,12 @@
 using System.Runtime.InteropServices;
 using Hypercube.Utilities.Unions.Extensions;
+using JetBrains.Annotations;
 
 namespace Hypercube.Utilities.Unions;
 
 [StructLayout(LayoutKind.Explicit, Size = 9)]
-public struct Union8 : IUnion
+[PublicAPI]
+public struct Union8(UnionTypeCode type) : IUnion
 {
     [FieldOffset(0)] private byte _byte;
     [FieldOffset(0)] private sbyte _sbyte;
@@ -21,260 +23,202 @@ public struct Union8 : IUnion
     [FieldOffset(0)] private DateTime _dateTime;
     
     [field: FieldOffset(8)]
-    public UnionTypeCode Type { get; private set; }
-    
+    public UnionTypeCode Type { get; private set; } = type;
+
     public byte Byte
     {
+        get => Type == UnionTypeCode.Byte ? _byte : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Byte;
             _byte = value;
         }
-        get => Type == UnionTypeCode.Byte ? _byte : throw new InvalidCastException();
     }
 
     public sbyte SByte
     {
+        get => Type == UnionTypeCode.SByte ? _sbyte : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.SByte;
             _sbyte = value;
         }
-        get => Type == UnionTypeCode.SByte ? _sbyte : throw new InvalidCastException();
     }
 
     public short Short
     {
+        get => Type == UnionTypeCode.Int16 ? _int16 : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Int16;
             _int16 = value;
         }
-        get => Type == UnionTypeCode.Int16 ? _int16 : throw new InvalidCastException();
     }
     
     public ushort UShort
     {
+        get => Type == UnionTypeCode.UInt16 ? _uint16 : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.UInt16;
             _uint16 = value;
         }
-        get => Type == UnionTypeCode.UInt16 ? _uint16 : throw new InvalidCastException();
     }
 
     public char Char
     {
+        get => Type == UnionTypeCode.Char ? _char : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Char;
             _char = value;
         }
-        get => Type == UnionTypeCode.Char ? _char : throw new InvalidCastException();
     }
     
     public bool Bool
     {
+        get => Type == UnionTypeCode.Boolean ? _boolean : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Boolean;
             _boolean = value;
         }
-        get => Type == UnionTypeCode.Boolean ? _boolean : throw new InvalidCastException();
     }
 
     public int Int
     {
+        get => Type == UnionTypeCode.Int32 ? _int32 : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Int32;
             _int32 = value;
         }
-        get => Type == UnionTypeCode.Int32 ? _int32 : throw new InvalidCastException();
     }
     
     public uint UInt
     {
+        get => Type == UnionTypeCode.UInt32 ? _uint32 : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.UInt32;
             _uint32 = value;
         }
-        get => Type == UnionTypeCode.UInt32 ? _uint32 : throw new InvalidCastException();
     }
     
     public float Float
     {
+        get => Type == UnionTypeCode.Single ? _single : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Single;
             _single = value;
         }
-        get => Type == UnionTypeCode.Single ? _single : throw new InvalidCastException();
     }
     
     public long Long
     {
+        get => Type == UnionTypeCode.Int64 ? _int64 : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Int64;
             _int64 = value;
         }
-        get => Type == UnionTypeCode.Int64 ? _int64 : throw new InvalidCastException();
     }
     
     public ulong ULong
     {
+        get => Type == UnionTypeCode.UInt64 ? _uint64 : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.UInt64;
             _uint64 = value;
         }
-        get => Type == UnionTypeCode.UInt64 ? _uint64 : throw new InvalidCastException();
     }
     
     public double Double
     {
+        get => Type == UnionTypeCode.Double ? _double : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.Double;
             _double = value;
         }
-        get => Type == UnionTypeCode.Double ? _double : throw new InvalidCastException();
     }
     
     public DateTime DateTime
     {
+        get => Type == UnionTypeCode.DateTime ? _dateTime : throw new InvalidCastException();
         set
         {
             Type = UnionTypeCode.DateTime;
             _dateTime = value;
         }
-        get => Type == UnionTypeCode.DateTime ? _dateTime : throw new InvalidCastException();
-    }
-    
-    public Union8(UnionTypeCode type)
-    {
-        Type = type;
     }
 
-    public Union8(byte value) : this(UnionTypeCode.Byte)
-    {
+    public Union8(byte value) : this(UnionTypeCode.Byte) =>
         _byte = value;
-    }
 
-    public Union8(sbyte value) : this(UnionTypeCode.SByte)
-    {
+    public Union8(sbyte value) : this(UnionTypeCode.SByte) =>
         _sbyte = value;
-    }
 
-    public Union8(short value) : this(UnionTypeCode.Int16)
-    {
+    public Union8(short value) : this(UnionTypeCode.Int16) =>
         _int16 = value;
-    }
 
-    public Union8(ushort value) : this(UnionTypeCode.UInt16)
-    {
+    public Union8(ushort value) : this(UnionTypeCode.UInt16) =>
         _uint16 = value;
-    }
 
-    public Union8(char value) : this(UnionTypeCode.Char)
-    {
+    public Union8(char value) : this(UnionTypeCode.Char) =>
         _char = value;
-    }
 
-    public Union8(bool value) : this(UnionTypeCode.Boolean)
-    {
+    public Union8(bool value) : this(UnionTypeCode.Boolean) =>
         _boolean = value;
-    }
 
-    public Union8(int value) : this(UnionTypeCode.Int32)
-    {
+    public Union8(int value) : this(UnionTypeCode.Int32) =>
         _int32 = value;
-    }
-    
-    public Union8(uint value) : this(UnionTypeCode.UInt32)
-    {
+
+    public Union8(uint value) : this(UnionTypeCode.UInt32) => 
         _uint32 = value;
-    }
-    
-    public Union8(float value) : this(UnionTypeCode.Single)
-    {
+
+    public Union8(float value) : this(UnionTypeCode.Single) =>
         _single = value;
-    }
-    
-    public Union8(long value) : this(UnionTypeCode.Int64)
-    {
+
+    public Union8(long value) : this(UnionTypeCode.Int64) =>
         _int64 = value;
-    }
 
-    public Union8(ulong value) : this(UnionTypeCode.UInt64)
-    {
+    public Union8(ulong value) : this(UnionTypeCode.UInt64) =>
         _uint64 = value;
-    }
 
-    public Union8(double value) : this(UnionTypeCode.Double)
-    {
+    public Union8(double value) : this(UnionTypeCode.Double) =>
         _double = value;
-    }
-    
-    public Union8(DateTime value) : this(UnionTypeCode.DateTime)
-    {
+
+    public Union8(DateTime value) : this(UnionTypeCode.DateTime) =>
         _dateTime = value;
-    }
-    
+
     public T Get<T>() where T : unmanaged
     {
-        var code = typeof(T).GetUnionTypeCode();
-        switch (code)
+        var code = typeof(T).UnionTypeCode;
+        return code switch
         {
-            case UnionTypeCode.Boolean:
-                return HyperUnsafe.AsUnmanaged<bool, T>(Bool);
-            
-            case UnionTypeCode.Char:
-                return HyperUnsafe.AsUnmanaged<char, T>(Char);
-            
-            case UnionTypeCode.SByte:
-                return HyperUnsafe.AsUnmanaged<sbyte, T>(SByte);
-            
-            case UnionTypeCode.Byte:
-                return HyperUnsafe.AsUnmanaged<byte, T>(Byte);
-            
-            case UnionTypeCode.Int16:
-                return HyperUnsafe.AsUnmanaged<short, T>(Short);
-            
-            case UnionTypeCode.UInt16:
-                return HyperUnsafe.AsUnmanaged<ushort, T>(UShort);
-            
-            case UnionTypeCode.Int32:
-                return HyperUnsafe.AsUnmanaged<int, T>(Int);
-            
-            case UnionTypeCode.UInt32:
-                return HyperUnsafe.AsUnmanaged<uint, T>(UInt);
-
-            case UnionTypeCode.Single:
-                return HyperUnsafe.AsUnmanaged<float, T>(Float);
-
-            case UnionTypeCode.Int64:
-                return HyperUnsafe.AsUnmanaged<long, T>(Long);
-                
-            case UnionTypeCode.UInt64:
-                return HyperUnsafe.AsUnmanaged<ulong, T>(ULong);
-            
-            case UnionTypeCode.Double:
-                return HyperUnsafe.AsUnmanaged<double, T>(Double);
-
-            case UnionTypeCode.DateTime:
-                return HyperUnsafe.AsUnmanaged<DateTime, T>(DateTime);
-            
-            default:
-                throw new UnionUnsupportedCastException(this, code);
-        }
+            UnionTypeCode.Boolean => HyperUnsafe.AsUnmanaged<bool, T>(Bool),
+            UnionTypeCode.Char => HyperUnsafe.AsUnmanaged<char, T>(Char),
+            UnionTypeCode.SByte => HyperUnsafe.AsUnmanaged<sbyte, T>(SByte),
+            UnionTypeCode.Byte => HyperUnsafe.AsUnmanaged<byte, T>(Byte),
+            UnionTypeCode.Int16 => HyperUnsafe.AsUnmanaged<short, T>(Short),
+            UnionTypeCode.UInt16 => HyperUnsafe.AsUnmanaged<ushort, T>(UShort),
+            UnionTypeCode.Int32 => HyperUnsafe.AsUnmanaged<int, T>(Int),
+            UnionTypeCode.UInt32 => HyperUnsafe.AsUnmanaged<uint, T>(UInt),
+            UnionTypeCode.Single => HyperUnsafe.AsUnmanaged<float, T>(Float),
+            UnionTypeCode.Int64 => HyperUnsafe.AsUnmanaged<long, T>(Long),
+            UnionTypeCode.UInt64 => HyperUnsafe.AsUnmanaged<ulong, T>(ULong),
+            UnionTypeCode.Double => HyperUnsafe.AsUnmanaged<double, T>(Double),
+            UnionTypeCode.DateTime => HyperUnsafe.AsUnmanaged<DateTime, T>(DateTime),
+            _ => throw new UnionUnsupportedCastException(this, code)
+        };
     }
 
     public void Set<T>(T value) where T : unmanaged
     {
-        var code = typeof(T).GetUnionTypeCode();
+        var code = typeof(T).UnionTypeCode;
         switch (code)
         {
             case UnionTypeCode.Boolean:

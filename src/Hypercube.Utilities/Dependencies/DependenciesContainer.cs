@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Hypercube.Utilities.Dependencies.Exceptions;
 using Hypercube.Utilities.Extensions;
@@ -15,23 +16,21 @@ public class DependenciesContainer : IDependenciesContainer
     /// </summary>
     private const BindingFlags ConstructorFlags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
+    // A shared object can be reached through multiple consumers, including in child containers.
+    private static readonly ConditionalWeakTable<object, ConcurrentDictionary<MethodInfo, byte>> InjectedMethods = new();
+
     /// <summary>
     /// The parent container for cascading dependency resolution.
     /// </summary>
     private readonly IDependenciesContainer? _parent;
-    
+
     /// <summary>
     /// A dictionary that stores the registered dependencies by their type.
     /// Each type is associated with a <see cref="DependencyRegistration"/> containing
     /// information about how to resolve and instantiate the dependency, along with its lifetime.
     /// </summary>
-    private readonly Dictionary<Type, DependencyRegistration> _registrations = new();
-
-    /// <summary>
-    /// A dictionary of already created instances of dependencies.
-    /// </summary>
-    private readonly Dictionary<Type, object> _instances = new();
-
+    private readonly Dictionary<Type, RegistrationState> _registrations = new();
+    
     /// <summary>
     /// Tracks types currently being resolved to detect circular dependencies.
     /// </summary>
@@ -54,122 +53,81 @@ public class DependenciesContainer : IDependenciesContainer
     #region Register
     
     /// <inheritdoc/>
-    public void Register<T>(DependencyLifetime lifetime = DependencyLifetime.Singleton)
-    {
+    public void Register<T>(DependencyLifetime lifetime = DependencyLifetime.Singleton) =>
         Register(typeof(T), lifetime);
-    }
 
     /// <inheritdoc/>
-    public void Register(Type type, DependencyLifetime lifetime = DependencyLifetime.Singleton)
-    {
+    public void Register(Type type, DependencyLifetime lifetime = DependencyLifetime.Singleton) =>
         Register(type, type, lifetime);
-    }
 
     /// <inheritdoc/>
-    public void Register<TType, TImpl>(DependencyLifetime lifetime = DependencyLifetime.Singleton)
-    {
+    public void Register<TType, TImpl>(DependencyLifetime lifetime = DependencyLifetime.Singleton) =>
         Register(typeof(TType), typeof(TImpl), lifetime);
-    }
 
     /// <inheritdoc/>
     public void Register(Type type, Type implementation, DependencyLifetime lifetime = DependencyLifetime.Singleton)
     {
-        var constructors = implementation.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-        var constructor = constructors
-            .OrderByDescending(c => c.GetParameters().Length)
-            .First();
+        var constructors = implementation.GetConstructors(ConstructorFlags);
+        if (constructors.Length == 0)
+            throw new InvalidRegistrationException($"No instance constructor found for {implementation}.");
 
-        Register(type, Factory, lifetime);
-        return;
-
-        object Factory(IDependenciesContainer container, object? _)
-        {
-            var instance = RuntimeHelpers.GetUninitializedObject(implementation);
-            
-            // Okay, this idea works,
-            // but I don't have enough influence over the editor
-            // to make it work the way I need it to
-            // Inject(instance, autoInject: true);
-            
-            var parameters = constructor.GetParameters();
-
-            if (parameters.Length == 0)
-            {
-                constructor.Invoke(instance, null);
-                Inject(instance, autoInject: true);
-                
-                return instance;
-            }
-
-            var resolvedParameters = parameters
-                .Select(p => container.Resolve(p.ParameterType))
-                .ToArray();
-            
-            constructor.Invoke(instance, resolvedParameters);
-            Inject(instance, autoInject: true);
-            
-            return instance;
-        }
+        Register(type, (_, _) => CreateInstance(implementation, constructors), lifetime);
     }
 
     /// <inheritdoc/>
-    public void Register<T>(Func<IDependenciesContainer, T> factory, DependencyLifetime lifetime = DependencyLifetime.Singleton)
-    {
+    public void Register<T>(Func<IDependenciesContainer, T> factory, DependencyLifetime lifetime = DependencyLifetime.Singleton) =>
         Register(typeof(T), (container, _) => factory.Invoke(container) ?? throw new InvalidOperationException("Factory method returned null."), lifetime);
-    }
-    
+
     /// <inheritdoc/>
-    public void Register<T>(Func<IDependenciesContainer, object?, T> factory, DependencyLifetime lifetime = DependencyLifetime.Singleton)
-    {
+    public void Register<T>(Func<IDependenciesContainer, object?, T> factory, DependencyLifetime lifetime = DependencyLifetime.Singleton) =>
         Register(typeof(T), (container, injected) => factory.Invoke(container, injected) ?? throw new InvalidOperationException("Factory method returned null."), lifetime);
-    }
 
     /// <inheritdoc/>
     public void Register(Type type, DependencyFactory factory, DependencyLifetime lifetime = DependencyLifetime.Singleton)
     {
-        lock (_lock) _registrations[type] = new DependencyRegistration(factory, lifetime);
+        lock (_lock)
+            _registrations[type] = new RegistrationState(new DependencyRegistration(factory, lifetime));
     }
 
     /// <inheritdoc/>
-    public void RegisterSingleton(Type type, object instance)
-    {
+    public void RegisterSingleton(Type type, object instance) =>
         Register(type, (_, _) => instance, lifetime: DependencyLifetime.Singleton);
-    }
-    
+
     /// <inheritdoc/>
-    public void RegisterSingleton<T>(object instance)
-    {
+    public void RegisterSingleton<T>(object instance) =>
         Register(typeof(T), (_, _) => instance, lifetime: DependencyLifetime.Singleton);
-    }
 
     #endregion
 
     #region Resolve
-    
+
     /// <inheritdoc/>
-    public T Resolve<T>(object? context = null)
+    public bool IsRegistered(Type type)
     {
-        return (T) Resolve(typeof(T), context);
+        if (type == typeof(IDependenciesContainer) || type == typeof(DependenciesContainer))
+            return true;
+
+        lock (_lock)
+            return _registrations.ContainsKey(type) || (_parent?.IsRegistered(type) ?? false);
     }
     
     /// <inheritdoc/>
-    public object Resolve(Type type, object? context = null)
-    {
-        return ResolveInternal(type, context);
-    }
-    
+    public T Resolve<T>(object? context = null) =>
+        (T) Resolve(typeof(T), context);
+
+    /// <inheritdoc/>
+    public object Resolve(Type type, object? context = null) =>
+        ResolveInternal(type, context);
+
     /// <inheritdoc/>
     public List<object> ResolveAll()
     {
         lock (_lock)
         {
             var result = new List<object>();
-            foreach (var (type, registration) in _registrations)
+            foreach (var (type, state) in _registrations)
             {
-                if (registration.Lifetime == DependencyLifetime.Transient)
-                    continue;
-                
-                if (_instances.ContainsKey(type))
+                if (state.Registration.Lifetime == DependencyLifetime.Transient || state.Instance is not null)
                     continue;
 
                 result.Add(Resolve(type));
@@ -183,42 +141,60 @@ public class DependenciesContainer : IDependenciesContainer
     #region Inject
 
     /// <inheritdoc/>
-    public void Inject(object instance)
-    {
+    public void Inject(object instance) =>
         Inject(instance, autoInject: false);
-    }
 
     #endregion
 
     #region Instantiate
     
     /// <inheritdoc/>
-    public T Instantiate<T>()
-    {
-        return (T) Instantiate(typeof(T));
-    }
+    public T Instantiate<T>() =>
+        (T) Instantiate(typeof(T));
 
     /// <inheritdoc/>
-    public object Instantiate(Type type)
+    public object Instantiate(Type type) =>
+        CreateInstance(type, type.GetConstructors(ConstructorFlags));
+
+    private object CreateInstance(Type type, ConstructorInfo[] constructors)
     {
-        var instance = RuntimeHelpers.GetUninitializedObject(type);
-        if (instance is null)
-            throw new MissingMemberException($"Cannot instantiate type {type.FullName}");
-        
+        var constructor = SelectConstructor(type, constructors);
+        var instance = constructor.Invoke(ResolveArguments(constructor));
         Inject(instance, autoInject: true);
-        
-        var constructors = type.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-        var constructor = constructors
-            .OrderByDescending(c => c.GetParameters().Length)
-            .First();
-
-        var parameters = constructor.GetParameters();
-        constructor.Invoke(instance, parameters.Length == 0
-            ? []
-            : parameters.Select(p => Resolve(p.ParameterType)).ToArray());
-
         return instance;
     }
+
+    private ConstructorInfo SelectConstructor(Type type, ConstructorInfo[] constructors)
+    {
+        if (constructors.Length == 1)
+        {
+            var missing = constructors[0].GetParameters().FirstOrDefault(p => !p.HasDefaultValue && !IsRegistered(p.ParameterType));
+            return missing is not null ? throw new TypeNotRegisteredException(missing.ParameterType) : constructors[0];
+        }
+
+        foreach (var group in constructors.GroupBy(c => c.GetParameters().Length).OrderByDescending(g => g.Key))
+        {
+            var applicable = group.Where(c => c.GetParameters().All(p => p.HasDefaultValue || IsRegistered(p.ParameterType))).ToArray();
+            switch (applicable.Length)
+            {
+                case 1:
+                    return applicable[0];
+                
+                case > 1:
+                    var signatures = string.Join("; ", applicable.Select(c => c.ToString()));
+                    throw new InvalidRegistrationException($"Ambiguous constructors for {type}: {signatures}. Register an explicit factory.");
+            }
+        }
+
+        throw new InvalidRegistrationException($"No applicable constructor for {type}.");
+    }
+
+    private object?[] ResolveArguments(ConstructorInfo constructor) =>
+    [
+        .. constructor.GetParameters().Select(p => p.HasDefaultValue && !IsRegistered(p.ParameterType)
+            ? p.DefaultValue
+            : Resolve(p.ParameterType))
+    ];
 
     #endregion
     
@@ -227,7 +203,6 @@ public class DependenciesContainer : IDependenciesContainer
     {
         lock (_lock)
         {
-            _instances.Clear();
             _registrations.Clear();
             _resolutions.Clear();
         }
@@ -251,19 +226,23 @@ public class DependenciesContainer : IDependenciesContainer
 
         foreach (var field in type.GetAllFields(binding))
         {
-            if (!Attribute.IsDefined(field, typeof(DependencyAttribute)))
+            if (field.GetCustomAttribute<DependencyAttribute>() is not { } dependency)
                 continue;
 
             if (field.GetValue(instance) is not null)
                 continue;
             
-            field.SetValue(instance, LocalResolve(field.FieldType, instance));
+            var value = LocalResolve(field.FieldType, dependency);
+            if (value is null)
+                continue;
+
+            field.SetValue(instance, value);
             injected++;
         }
 
         foreach (var property in type.GetProperties(binding))
         {
-            if (!Attribute.IsDefined(property, typeof(DependencyAttribute)))
+            if (property.GetCustomAttribute<DependencyAttribute>() is not { } dependency)
                 continue;
 
             if (!property.CanWrite)
@@ -272,21 +251,47 @@ public class DependenciesContainer : IDependenciesContainer
             if (property.GetValue(instance) is not null)
                 continue;
             
-            property.SetValue(instance, LocalResolve(property.PropertyType, instance));
+            var value = LocalResolve(property.PropertyType, dependency);
+            if (value is null)
+                continue;
+
+            property.SetValue(instance, value);
             injected++;
         }
 
         foreach (var method in type.GetMethods(binding))
         {
-            if (!Attribute.IsDefined(method, typeof(DependencyAttribute)))
+            if (method.GetCustomAttribute<DependencyAttribute>() is not { } dependency)
                 continue;
-            
+
+            var invoked = InjectedMethods.GetOrCreateValue(instance);
+            if (autoInject && invoked.ContainsKey(method))
+                continue;
+
             var parameters = method.GetParameters();
             var parametersResolved = parameters
-                .Select(param => LocalResolve(param.ParameterType, instance))
+                .Select(param => LocalResolve(param.ParameterType, dependency))
                 .ToArray();
             
-            method.Invoke(instance, parametersResolved);
+            if (dependency.Optional && parametersResolved.Any(value => value is null))
+                continue;
+            
+            var firstCall = invoked.TryAdd(method, 0);
+            if (autoInject && !firstCall)
+                continue;
+            
+            try
+            {
+                method.Invoke(instance, parametersResolved);
+                injected++;
+            }
+            catch
+            {
+                if (firstCall)
+                    invoked.TryRemove(method, out _);
+                
+                throw;
+            }
         }
         
         if (instance is IPostInject postInject && injected > 0)
@@ -294,9 +299,19 @@ public class DependenciesContainer : IDependenciesContainer
         
         return;
 
-        object LocalResolve(Type localType, object target)
+        object? LocalResolve(Type localType, DependencyAttribute dependency)
         {
-            var resolved = ResolveInternal(localType, target);
+            object resolved;
+            
+            try
+            {
+                resolved = ResolveInternal(localType, instance);
+            }
+            catch (TypeNotRegisteredException error) when (dependency.Optional && error.Type == localType)
+            {
+                return null;
+            }
+
             if (autoInject)
                 Inject(resolved, autoInject: true);
             
@@ -316,16 +331,19 @@ public class DependenciesContainer : IDependenciesContainer
                 if (type == typeof(IDependenciesContainer) || type == typeof(DependenciesContainer))
                     return this;
 
-                if (_instances.TryGetValue(type, out var instance))
-                    return instance;
-
-                if (_registrations.ContainsKey(type))
-                    return Activate(type, injected);
+                if (!_registrations.TryGetValue(type, out var state))
+                    return _parent is not null
+                        ? _parent.Resolve(type, injected)
+                        : throw new TypeNotRegisteredException(type);
                 
-                if (_parent is not null)
-                    return _parent.Resolve(type);
+                if (state.Instance is not null)
+                    return state.Instance;
 
-                throw new TypeNotRegisteredException(type);
+                var instance = state.Registration.Factory(this, injected);
+                if (state.Registration.Lifetime == DependencyLifetime.Singleton)
+                    state.Instance = instance;
+                
+                return instance;
             }
             finally
             {
@@ -333,18 +351,10 @@ public class DependenciesContainer : IDependenciesContainer
             }
         }
     }
-
-    private object Activate(Type type, object? injected)
+    
+    private sealed class RegistrationState(DependencyRegistration registration)
     {
-        lock (_lock)
-        {
-            var registration = _registrations[type];
-            var instance = registration.Factory.Invoke(this, injected);
-            
-            if (registration.Lifetime == DependencyLifetime.Singleton)
-                _instances[type] = instance;
-            
-            return instance;
-        }
+        public DependencyRegistration Registration { get; } = registration;
+        public object? Instance { get; set; }
     }
 }

@@ -4,12 +4,7 @@ namespace Hypercube.Utilities.Configuration;
 
 [PublicAPI]
 [AttributeUsage(AttributeTargets.Class)]
-public sealed class ConfigAttribute : Attribute
+public sealed class ConfigAttribute(string fileName) : Attribute
 {
-    public readonly string FileName;
-
-    public ConfigAttribute(string fileName)
-    {
-        FileName = fileName;
-    }
+    public readonly string FileName = fileName;
 }

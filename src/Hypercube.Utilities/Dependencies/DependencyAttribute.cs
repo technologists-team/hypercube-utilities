@@ -11,4 +11,10 @@ namespace Hypercube.Utilities.Dependencies;
 /// </remarks>
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property | AttributeTargets.Method)]
 [MeansImplicitUse]
-public class DependencyAttribute : Attribute;
+public class DependencyAttribute : Attribute
+{
+    /// <summary>
+    /// Skip this member when a requested service has no registration in the container hierarchy.
+    /// </summary>
+    public bool Optional { get; set; }
+}

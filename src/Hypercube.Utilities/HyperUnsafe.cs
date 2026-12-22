@@ -18,10 +18,8 @@ public static class HyperUnsafe
     }
     
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static TResult AsManaged<TValue, TResult>(ref TValue value) where TValue : class where TResult : class
-    {
-        return Unsafe.As<TValue, TResult>(ref value);
-    }
+    public static TResult AsManaged<TValue, TResult>(ref TValue value) where TValue : class where TResult : class =>
+        Unsafe.As<TValue, TResult>(ref value);
 
     public static int SizeOf(Type type)
     {
@@ -33,10 +31,7 @@ public static class HyperUnsafe
             .Invoke(null, null)!;
     }
     
-    public static int SizeOf<T>()
-    {
-        return typeof(T).IsValueType
-            ? Unsafe.SizeOf<T>()
-            : nint.Size;
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int SizeOf<T>() =>
+        typeof(T).IsValueType ? Unsafe.SizeOf<T>() : nint.Size;
 }
